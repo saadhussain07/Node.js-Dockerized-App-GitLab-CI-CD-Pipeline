@@ -5,9 +5,10 @@ deploy_job:
   stage: deploy
   script:
     - echo "Deploying Node.js app..."
-    - rm -rf /var/www/html/*
-    - cp -r * /var/www/html/
+    - sudo rm -rf /var/www/html/*
+    - sudo cp -r * /var/www/html/
     - cd /var/www/html
-    - npm install
-    - pm2 stop node_js_app || true
-    - pm2 start server.js --name node_js_app --watch
+    - sudo npm install --production
+    - sudo pm2 stop node_js_app || true
+    - sudo pm2 start server.js --name node_js_app --watch
+
