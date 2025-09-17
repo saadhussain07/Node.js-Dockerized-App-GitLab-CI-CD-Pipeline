@@ -1,14 +1,21 @@
-stages:
-  - deploy
-
 deploy_job:
   stage: deploy
+  image: my-node-image
+  tags:
+    - docker
   script:
     - echo "Deploying Node.js app..."
-    - sudo rm -rf /var/www/html/*
-    - sudo cp -r * /var/www/html/
+    - rm -rf /var/www/html/*
+    - cp -r * /var/www/html/
     - cd /var/www/html
-    - sudo npm install --production
-    - sudo pm2 stop node_js_app || true
-    - sudo pm2 start server.js --name node_js_app --watch
-
+    - npm install --production
+    - pm2 stop node_js_app || true
+    - pm2 start server.js --name node_js_app --watch
+  variables:
+    DOCKER_DRIVER: overlay2
+  services: []
+  before_script:
+    - whoami   # should show root
+  # force container to run as root
+  rules:
+    - when: always
