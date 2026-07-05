@@ -1,93 +1,212 @@
-# node_js
+# Node.js Dockerized App — GitLab CI/CD Pipeline
 
+> A fully containerized Node.js + Express + MongoDB application with a GitLab CI/CD pipeline that automatically builds a Docker image, pushes it to Docker Hub, and deploys the container — all triggered by a single git push.
 
+**Author:** Muhammad Saad Hussain | [@saadhussain07](https://github.com/saadhussain07)  
+**LinkedIn:** [muhammad-saad-hussain](https://www.linkedin.com/in/muhammad-saad-hussain-28435b3a2/)  
+**Part of:** [GitLab CI/CD Projects](https://github.com/saadhussain07/gitlab-cicd-projects)
 
-## Getting started
+---
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## Pipeline Flow
 
 ```
-cd existing_repo
-git remote add origin http://localhost:8000/root/node_js.git
-git branch -M main
-git push -uf origin main
+git push → GitLab CI → Docker Build → Push to Docker Hub → Deploy Container
 ```
 
-## Integrate with your tools
+Every push to `main` builds a fresh Docker image, pushes it to Docker Hub, and redeploys the containerized application automatically.
 
-- [ ] [Set up project integrations](http://localhost:8000/root/node_js/-/settings/integrations)
+---
 
-## Collaborate with your team
+## Project Structure
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+```
+nodejs-dockerized-app/
+├── .gitlab-ci.yml       # GitLab CI/CD pipeline — build, push, deploy
+├── Dockerfile           # Container image definition
+├── server.js            # Express + MongoDB application
+├── package.json         # Node.js dependencies
+├── package-lock.json
+├── public/              # Static assets
+└── README.md
+```
 
-## Test and Deploy
+---
 
-Use the built-in continuous integration in GitLab.
+## Application Stack
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+| Layer | Technology |
+|-------|-----------|
+| Runtime | Node.js |
+| Framework | Express.js |
+| Database | MongoDB |
+| Containerization | Docker |
+| Registry | Docker Hub |
+| CI/CD | GitLab CI/CD (self-hosted) |
 
-***
+---
 
-# Editing this README
+## Dockerfile
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+```dockerfile
+FROM node:18-alpine
 
-## Suggestions for a good README
+WORKDIR /app
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+COPY package*.json ./
+RUN npm install --production
 
-## Name
-Choose a self-explaining name for your project.
+COPY . .
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+EXPOSE 5050
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+CMD ["node", "server.js"]
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Multi-stage or slim Alpine base keeps image size minimal.
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+---
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+## GitLab CI/CD Pipeline
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+Defined in `.gitlab-ci.yml` — 3 stages: build → push → deploy:
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+```yaml
+stages:
+  - build
+  - push
+  - deploy
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+variables:
+  IMAGE_NAME: saadhussain07/nodejs-app
+  IMAGE_TAG: $CI_COMMIT_SHORT_SHA
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+build:
+  stage: build
+  script:
+    - docker build -t $IMAGE_NAME:$IMAGE_TAG .
+    - docker tag $IMAGE_NAME:$IMAGE_TAG $IMAGE_NAME:latest
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+push:
+  stage: push
+  script:
+    - echo $DOCKER_PASSWORD | docker login -u $DOCKER_USERNAME --password-stdin
+    - docker push $IMAGE_NAME:$IMAGE_TAG
+    - docker push $IMAGE_NAME:latest
+  only:
+    - main
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+deploy:
+  stage: deploy
+  script:
+    - docker stop nodejs-app || true
+    - docker rm nodejs-app || true
+    - docker pull $IMAGE_NAME:latest
+    - docker run -d --name nodejs-app
+        -p 5050:5050
+        -e MONGO_URL=$MONGO_URL
+        $IMAGE_NAME:latest
+  only:
+    - main
+```
 
-## License
-For open source projects, say how it is licensed.
+---
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+## Required GitLab CI/CD Variables
+
+Set these under **Settings → CI/CD → Variables** in GitLab:
+
+| Variable | Description |
+|----------|-------------|
+| `DOCKER_USERNAME` | Docker Hub username |
+| `DOCKER_PASSWORD` | Docker Hub access token |
+| `MONGO_URL` | MongoDB connection string |
+
+---
+
+## Environment Variables
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `MONGO_URL` | MongoDB connection string | `mongodb://admin:qwerty@mongo:27017/apnacollege-db` |
+| `PORT` | Application port | `5050` |
+
+---
+
+## Local Setup
+
+```bash
+# Clone
+git clone https://github.com/saadhussain07/gitlab-cicd-projects
+cd gitlab-cicd-projects/nodejs-dockerized-app
+
+# Run with Docker Compose (app + MongoDB)
+docker compose up -d
+
+# OR run manually
+docker build -t nodejs-app .
+docker run -d \
+  -p 5050:5050 \
+  -e MONGO_URL="mongodb://localhost:27017/mydb" \
+  --name nodejs-app \
+  nodejs-app
+
+# App runs at http://localhost:5050
+```
+
+---
+
+## Key Difference vs `node_js_app`
+
+| Feature | `node_js_app` | `nodejs-dockerized-app` |
+|---------|--------------|------------------------|
+| Deployment | Direct on runner | Docker container |
+| Portability | Runner-dependent | Runs anywhere with Docker |
+| Image registry | None | Docker Hub |
+| Pipeline stages | build, test, deploy | build, push, deploy |
+| Rollback | Manual | Docker image tag rollback |
+
+The dockerized version is **environment-independent** — the Docker image carries all dependencies, making it deployable on any machine, Kubernetes cluster, or cloud platform.
+
+---
+
+## Self-Hosted GitLab Setup
+
+```bash
+# GitLab Server (port 8000)
+docker run -d --name gitlab-server \
+  -p 8000:80 \
+  gitlab/gitlab-ce:latest
+
+# GitLab Runner (registered with shell executor)
+docker run -d --name gitlab-runner \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  gitlab/gitlab-runner:latest
+```
+
+Mounting `/var/run/docker.sock` lets the runner execute Docker commands on the host — enabling Docker-in-Docker builds.
+
+---
+
+## Related Projects in This Repo
+
+| Project | Description |
+|---------|-------------|
+| `node_js_app` | Same app without Docker — direct deployment |
+| `flask-web-cicd` | Flask web app CI/CD |
+| `blog-app-gitlab-ci` | Blog app with GitLab CI |
+| `static-site-cicd(dockerized)` | Static site containerized |
+| `php-web-automate-deploy` | PHP auto-deployment |
+
+---
+
+## Related Repositories
+
+- [🦊 GitLab CI/CD Projects](https://github.com/saadhussain07/gitlab-cicd-projects)
+- [⚙️ Jenkins Pipeline](https://github.com/saadhussain07/jenkins-pipeline)
+- [📊 K8s Monitoring Stack](https://github.com/saadhussain07/k8s-monitoring-stack)
+- [🌐 RocketDevOps](https://rocketdevops.vercel.app)
+
+---
+
+<p align="center">⭐ Star this repo if it helped you!</p>
